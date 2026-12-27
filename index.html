@@ -36,11 +36,10 @@
     display: flex; flex-direction: column;
   }
 
-  /* HORNÍ PÓDIOVÁ LIŠTA */
   header {
     background: var(--panel); border-bottom: 1px solid var(--border);
     padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    flex-shrink: 0;
+    flex-shrink: 0; flex-wrap: wrap;
   }
   .brand { font-weight: 900; font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase; }
   .brand span { color: var(--hat); }
@@ -48,19 +47,18 @@
   .top-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   button {
     background: var(--card); color: var(--text); border: 1px solid var(--border);
-    padding: 8px 10px; border-radius: 8px; font-weight: 800; font-size: 0.75rem;
-    min-height: 38px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 0.74rem;
+    min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
   }
   button:active { transform: scale(0.94); }
   button.active { background: var(--hat); color: #04101a; border-color: var(--hat); }
-  button.play-btn { background: var(--orbit); border-color: #34d399; color: #022c22; min-width: 78px; }
+  button.play-btn { background: var(--orbit); border-color: #34d399; color: #022c22; min-width: 76px; }
   button.play-btn.playing { background: #ef4444; border-color: #f87171; color: #fff; }
   button.gyro-on { background: var(--warn); color: #1a0f00; border-color: #fbbf24; }
   button.rec-on { background: #ef4444; color: #fff; animation: blink 1s infinite; }
 
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-  /* HLAVNÍ ROZVRŽENÍ PRO DVA PALCE (LANDSCAPE I PORTRAIT) */
   .stage-grid {
     flex: 1; display: grid;
     grid-template-columns: 1.05fr 0.9fr 1.05fr;
@@ -77,9 +75,8 @@
   }
   .zone-title { font-size: 0.68rem; text-transform: uppercase; color: var(--muted); font-weight: 800; letter-spacing: 0.5px; }
 
-  /* LEVÁ ZÓNA: SCÉNY, ŽÁNRY A MUTE PADY */
   .scene-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .scene-btn { font-size: 0.9rem; min-height: 44px; background: #131927; }
+  .scene-btn { font-size: 0.9rem; min-height: 42px; background: #131927; }
   .scene-btn.active { background: #8b5cf6; border-color: #a78bfa; color: #fff; }
 
   .genre-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -89,20 +86,18 @@
   .mix-pad {
     border-radius: 10px; border: 2px solid var(--border); background: var(--card);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 0.7rem; min-height: 58px; gap: 3px;
+    font-weight: 900; font-size: 0.7rem; min-height: 56px; gap: 3px;
   }
   .mix-pad.muted { opacity: 0.28; border-style: dashed; }
 
-  /* STŘEDNÍ ZÓNA: VIZUALIZÉR & MACRO SLIDERY */
   .center-zone { align-items: center; justify-content: center; }
-  canvas#mainCanvas { width: 100%; max-width: 290px; height: auto; }
+  canvas#mainCanvas { width: 100%; max-width: 280px; height: auto; cursor: pointer; }
 
   .macro-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
   .macro-item { background: var(--card); padding: 6px; border-radius: 8px; text-align: center; }
   .macro-item span { display: block; font-size: 0.65rem; font-weight: 800; color: var(--hat); margin-bottom: 2px; }
   .macro-item input { width: 100%; height: 22px; accent-color: var(--hat); }
 
-  /* PRAVÁ ZÓNA: XY PERFORMANCE PAD & OKAMŽITÉ FX */
   .xy-box {
     flex: 1; min-height: 150px; border-radius: 12px; overflow: hidden;
     border: 1px solid var(--border); background: #070a12; position: relative;
@@ -110,7 +105,7 @@
   canvas#xyCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
 
   .fx-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; }
-  .fx-btn { min-height: 50px; font-size: 0.76rem; background: #1c2538; }
+  .fx-btn { min-height: 48px; font-size: 0.75rem; background: #1c2538; }
   .fx-btn.engaged { background: var(--warn); color: #000; border-color: #fbbf24; }
 </style>
 </head>
@@ -120,7 +115,8 @@
   <div class="brand">ORBITAL<span>LIVE</span></div>
   <div class="top-controls">
     <button onclick="tapTempo()">TAP</button>
-    <span id="bpmText" style="font-weight:900; font-size:0.85rem; color:var(--hat); min-width:58px; text-align:center;">135 BPM</span>
+    <span id="bpmText" style="font-weight:900; font-size:0.82rem; color:var(--hat); min-width:56px; text-align:center;">135 BPM</span>
+    <input type="range" id="bpmSlider" min="75" max="180" value="135" style="width:70px; accent-color:var(--hat);" oninput="setBPM(this.value)">
     <button id="gyroBtn" onclick="toggleGyro()">📱 Gyro</button>
     <button id="recBtn" onclick="toggleRecord()">⏺ REC</button>
     <button onclick="toggleFullscreen()" title="Celá obrazovka">⛶</button>
@@ -129,7 +125,6 @@
 </header>
 
 <div class="stage-grid">
-  <!-- LEVÝ PALEC: STRUKTURA SKLADBY & MIX -->
   <div class="zone">
     <div>
       <div class="zone-title" style="margin-bottom:5px;">Živé Scény (Přechody)</div>
@@ -164,9 +159,9 @@
     </div>
   </div>
 
-  <!-- STŘED: VIZUÁLNÍ KONTROLA & MAKRA -->
   <div class="zone center-zone">
     <canvas id="mainCanvas" width="340" height="340"></canvas>
+    <div style="font-size:0.65rem; color:var(--muted); text-align:center;">Klepni na oběžnou dráhu = zap/vyp planetu • Střed = akord</div>
     <div class="macro-bar">
       <div class="macro-item">
         <span>🔥 ENERGY</span>
@@ -183,7 +178,6 @@
     </div>
   </div>
 
-  <!-- PRAVÝ PALEC: XY PERFORMANCE PAD & EFEKTY -->
   <div class="zone">
     <div class="zone-title">XY Pad (X = Filtr | Y = Ozvěna)</div>
     <div class="xy-box">
@@ -198,13 +192,11 @@
 </div>
 
 <script>
-// --- WAKE LOCK (ZABRÁNÍ ZHASNUTÍ DISPLEJE NA PÓDIU) ---
+// --- WAKE LOCK & FULLSCREEN ---
 let wakeLock = null;
 async function requestWakeLock() {
   try {
-    if ('wakeLock' in navigator) {
-      wakeLock = await navigator.wakeLock.request('screen');
-    }
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
@@ -212,11 +204,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function toggleFullscreen() {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  } else {
-    document.exitFullscreen().catch(() => {});
-  }
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
 }
 
 // --- DSP AUDIO ENGINE ---
@@ -235,12 +224,12 @@ let muted = { kick: false, snare: false, hat: false, bass: false, orbits: false 
 
 const colors = { kick: '#facc15', snare: '#f43f5e', hat: '#38bdf8', bass: '#a855f7' };
 const orbitColors = ['#10b981', '#38bdf8', '#818cf8', '#f472b6', '#fbbf24'];
-const scaleFreqs = [174.61, 207.65, 261.63, 311.13, 349.23]; // F moll pentatonika
+const scaleFreqs = [174.61, 207.65, 261.63, 311.13, 349.23];
 const bassFreqs = [43.65, 43.65, 51.91, 49.00, 32.70];
 
 let currentScene = 0;
 let scenes = [
-  { // A: Hlavní groove
+  {
     kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
     snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
     hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
@@ -253,7 +242,7 @@ let scenes = [
       { active: true, ratio: 2, angle: 0, pulse: 0 }
     ]
   },
-  { // B: Breakdown (bez kopáku)
+  {
     kick:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
     snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,1],
     hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
@@ -266,7 +255,7 @@ let scenes = [
       { active: true, ratio: 2, angle: 0, pulse: 0 }
     ]
   },
-  { // C: Drop (plná energie)
+  {
     kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
     snare: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
     hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
@@ -279,7 +268,7 @@ let scenes = [
       { active: false, ratio: 2, angle: 0, pulse: 0 }
     ]
   },
-  { // D: Minimal Outro
+  {
     kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
     snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
     hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
@@ -430,7 +419,7 @@ function triggerPlanetSynth(orbIdx) {
   }
 }
 
-// --- VIZUALIZÉR ---
+// --- VIZUALIZÉR A DOTYKOVÁ INTERAKCE V KRUHU ---
 const canvas = document.getElementById('mainCanvas');
 const ctx = canvas.getContext('2d');
 const cx = canvas.width / 2, cy = canvas.height / 2, drumR = 74;
@@ -461,7 +450,6 @@ function loop(timestamp) {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Spektrální analyzér uvnitř
   if (analyser && isPlaying) {
     const freqData = new Uint8Array(analyser.frequencyBinCount);
     analyser.getByteFrequencyData(freqData);
@@ -477,16 +465,14 @@ function loop(timestamp) {
     ctx.lineWidth = 2.5; ctx.stroke();
   }
 
-  // Spouštěcí osa planet
   ctx.beginPath(); ctx.moveTo(cx, cy - drumR); ctx.lineTo(cx, cy - 160);
   ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)'; ctx.lineWidth = 2; ctx.stroke();
 
-  // Planety
   sc.orbits.forEach((orb, idx) => {
     const r = 92 + idx * 15, col = orbitColors[idx];
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = (orb.active && !muted.orbits) ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.03)';
-    ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = (orb.active && !muted.orbits) ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1.2; ctx.stroke();
 
     if (isPlaying && orb.active) {
       const prev = orb.angle;
@@ -498,11 +484,10 @@ function loop(timestamp) {
 
     const a = orb.angle - Math.PI / 2;
     const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
-    ctx.beginPath(); ctx.arc(px, py, orb.active ? (5 + orb.pulse * 3.5) : 3, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(px, py, orb.active ? (5.5 + orb.pulse * 3.5) : 3.5, 0, Math.PI * 2);
     ctx.fillStyle = (orb.active && !muted.orbits) ? col : '#334155'; ctx.fill();
   });
 
-  // Vnitřní Euklidův kruh
   ctx.beginPath(); ctx.arc(cx, cy, drumR, 0, Math.PI * 2);
   ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
 
@@ -528,6 +513,29 @@ function loop(timestamp) {
 
   requestAnimationFrame(loop);
 }
+
+// Dotyková interakce s kruhem (střed = akord, vnější dráhy = zap/vyp planetu)
+canvas.addEventListener('click', (e) => {
+  initAudio();
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const dist = Math.hypot(x - cx, y - cy);
+  const sc = scenes[currentScene];
+
+  if (dist < 40) {
+    sc.orbits.forEach((o, i) => { if (o.active) { triggerPlanetSynth(i); o.pulse = 1; } });
+    return;
+  }
+
+  sc.orbits.forEach((orb, idx) => {
+    const r = 92 + idx * 15;
+    if (Math.abs(dist - r) < 8) {
+      orb.active = !orb.active;
+      if (orb.active) { triggerPlanetSynth(idx); orb.pulse = 1.0; }
+    }
+  });
+});
 
 // --- MULTITOUCH XY PERFORMANCE PAD ---
 const xyCanvas = document.getElementById('xyCanvas');
@@ -555,7 +563,6 @@ function updateXYTouch(e) {
   e.preventDefault();
   initAudio();
   const rect = xyCanvas.getBoundingClientRect();
-  // Použije dotyk, který je přímo na XY canvasu (podpora multitouch s levou rukou)
   const touch = e.targetTouches ? e.targetTouches[0] : e;
   if (!touch) return;
   xyPos.x = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
@@ -626,16 +633,21 @@ function selectScene(i) {
   document.querySelectorAll('.scene-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
 }
 
+function setBPM(val) {
+  bpm = parseInt(val);
+  document.getElementById('bpmText').textContent = bpm + ' BPM';
+  document.getElementById('bpmSlider').value = bpm;
+}
+
 function applyGenre(g) {
   document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('g-' + g).classList.add('active');
   const sc = scenes[currentScene];
-  if (g === 'techno') { bpm=135; sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0]; }
-  else if (g === 'dnb') { bpm=174; sc.kick=[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]; sc.bass=[1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0]; }
-  else if (g === 'jungle') { bpm=170; sc.kick=[1,0,1,0,0,0,0,0,0,0,1,1,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,1,0,1,0,0,1,0,0,1]; sc.hat=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0]; }
-  else if (g === 'house') { bpm=124; sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,1]; sc.bass=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,0]; }
-  else if (g === 'dubstep') { bpm=140; sc.kick=[1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0]; sc.snare=[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]; sc.hat=[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]; sc.bass=[1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0]; }
-  document.getElementById('bpmText').textContent = bpm + ' BPM';
+  if (g === 'techno') { setBPM(135); sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0]; }
+  else if (g === 'dnb') { setBPM(174); sc.kick=[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]; sc.bass=[1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0]; }
+  else if (g === 'jungle') { setBPM(170); sc.kick=[1,0,1,0,0,0,0,0,0,0,1,1,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,1,0,1,0,0,1,0,0,1]; sc.hat=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0]; }
+  else if (g === 'house') { setBPM(124); sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,1]; sc.bass=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,0]; }
+  else if (g === 'dubstep') { setBPM(140); sc.kick=[1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0]; sc.snare=[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]; sc.hat=[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]; sc.bass=[1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0]; }
 }
 
 let tapTimes = [];
@@ -646,8 +658,7 @@ function tapTempo() {
   if (tapTimes.length >= 2) {
     let diffs = 0;
     for (let i = 1; i < tapTimes.length; i++) diffs += tapTimes[i] - tapTimes[i - 1];
-    bpm = Math.max(75, Math.min(180, Math.round(60000 / (diffs / (tapTimes.length - 1)))));
-    document.getElementById('bpmText').textContent = bpm + ' BPM';
+    setBPM(Math.max(75, Math.min(180, Math.round(60000 / (diffs / (tapTimes.length - 1))))));
   }
 }
 
@@ -687,12 +698,17 @@ function toggleRecord() {
   initAudio();
   const btn = document.getElementById('recBtn');
   if (!isRec) {
+    if (typeof MediaRecorder === 'undefined') {
+      alert('Tvůj prohlížeč nepodporuje přímé nahrávání audia.');
+      return;
+    }
     recChunks = [];
-    recorder = new MediaRecorder(mediaDest.stream);
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+    recorder = mimeType ? new MediaRecorder(mediaDest.stream, { mimeType }) : new MediaRecorder(mediaDest.stream);
     recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
     recorder.onstop = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(recChunks, { type: 'audio/webm' }));
+      a.href = URL.createObjectURL(new Blob(recChunks, { type: mimeType || 'audio/ogg' }));
       a.download = `android-live-${bpm}bpm.webm`; a.click();
     };
     recorder.start(); isRec = true;
