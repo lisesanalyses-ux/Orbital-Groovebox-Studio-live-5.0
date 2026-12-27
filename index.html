@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07090e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ORBITAL GROOVEBOX – Pro Live Workstation</title>
+<style>
+  :root {
+    --bg: #07090e;
+    --panel: #0f131d;
+    --card: #161c2b;
+    --border: #252f44;
+    --text: #f8fafc;
+    --muted: #64748b;
+    --kick: #facc15;
+    --snare: #f43f5e;
+    --hat: #38bdf8;
+    --bass: #a855f7;
+    --orbit: #10b981;
+    --warn: #f59e0b;
+    --midi: #ec4899;
+  }
+
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .logo { font-weight: 900; font-size: 0.95rem; letter-spacing: 1.2px; text-transform: uppercase; }
+  .logo span { color: var(--hat); }
+
+  button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 10px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 0.75rem; transition: 0.12s;
+  }
+  button:active { transform: scale(0.95); }
+  button.active { background: var(--hat); color: #04101a; border-color: var(--hat); }
+  button.play-btn { background: var(--orbit); border-color: #34d399; color: #022c22; min-width: 76px; }
+  button.play-btn.playing { background: #ef4444; border-color: #f87171; color: #fff; }
+  button.rec-btn { border-color: #ef4444; color: #f87171; }
+  button.rec-btn.recording { background: #ef4444; color: #fff; animation: pulse 1s infinite; }
+  button.learn-active { background: var(--midi); color: #fff; border-color: #f472b6; animation: pulse 0.8s infinite; }
+  button.gyro-on { background: var(--warn); color: #1a0f00; border-color: #fbbf24; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .learnable.waiting-midi { outline: 2px dashed var(--midi); outline-offset: 2px; }
+
+  .sub-bar {
+    background: #0b0e16; border-bottom: 1px solid var(--border);
+    padding: 6px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .row-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .lbl { font-size: 0.68rem; text-transform: uppercase; color: var(--muted); font-weight: 800; margin-right: 3px; }
+  .scene-btn { min-width: 36px; background: #141a29; }
+  .scene-btn.active { background: #8b5cf6; border-color: #a78bfa; color: #fff; }
+
+  .workstation {
+    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 12px; padding: 12px; flex: 1; max-width: 1480px; width: 100%; margin: 0 auto;
+  }
+  body.studio-open .workstation { grid-template-columns: 1fr 1fr 340px; }
+  @media (max-width: 960px) {
+    .workstation, body.studio-open .workstation { grid-template-columns: 1fr; }
+  }
+
+  .stage-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+  }
+  canvas#mainCanvas { width: 100%; max-width: 390px; height: auto; cursor: pointer; }
+  .status-line { font-family: monospace; font-size: 0.72rem; color: var(--muted); margin-top: 6px; text-align: center; }
+
+  .perf-zone { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+  .card h3 { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.6px; }
+
+  .macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .macro-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center;
+  }
+  .macro-box label { display: block; font-size: 0.72rem; font-weight: 800; margin-bottom: 4px; color: var(--hat); }
+  .macro-box input[type="range"] { width: 100%; accent-color: var(--hat); height: 24px; }
+  .macro-val { font-size: 0.72rem; font-family: monospace; color: var(--text); }
+
+  .mixer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .mix-pad {
+    padding: 14px 4px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 0.72rem;
+    border: 2px solid var(--border); background: var(--card); cursor: pointer;
+  }
+  .mix-pad.muted { opacity: 0.32; border-style: dashed; }
+
+  .xy-wrap { position: relative; width: 100%; height: 155px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #080b12; }
+  canvas#xyCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+  .fx-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .fx-btn { padding: 11px 4px; font-size: 0.74rem; background: #1a2234; }
+  .fx-btn.engaged { background: var(--warn); color: #000; border-color: #fbbf24; }
+
+  .studio-col {
+    display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 84vh;
+  }
+  body.studio-open .studio-col { display: flex; }
+  select, input[type="file"] {
+    width: 100%; background: #080b12; color: #fff; padding: 6px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.76rem; margin-bottom: 6px;
+  }
+  .orbit-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">Orbital<span>Groovebox</span></div>
+    <button id="studioBtn" onclick="toggleStudio()">🎛️ Studio</button>
+    <button id="midiLearnBtn" onclick="toggleMidiLearn()">🎯 MIDI Learn</button>
+  </div>
+  <div class="row-group">
+    <button onclick="tapTempo()" title="Klepáním nastav tempo">TAP</button>
+    <span id="bpmText" style="font-weight:800; font-size:0.84rem; color:var(--hat); min-width:62px; text-align:center;">135 BPM</span>
+    <input type="range" id="bpmSlider" min="75" max="180" value="135" style="width:75px;" oninput="setBPM(this.value)">
+    <button id="gyroBtn" onclick="toggleGyro()">📱 Gyro</button>
+    <button class="rec-btn" id="recBtn" onclick="toggleRecord()">⏺ REC</button>
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ START</button>
+  </div>
+</header>
+
+<div class="sub-bar">
+  <div class="row-group">
+    <span class="lbl">Žánr:</span>
+    <button onclick="applyGenre('techno')" id="g-techno" class="active">Techno</button>
+    <button onclick="applyGenre('dnb')" id="g-dnb">DnB</button>
+    <button onclick="applyGenre('raggajungle')" id="g-raggajungle">Jungle</button>
+    <button onclick="applyGenre('house')" id="g-house">House</button>
+    <button onclick="applyGenre('dubstep')" id="g-dubstep">Dubstep</button>
+  </div>
+  <div class="row-group">
+    <span class="lbl">Scény:</span>
+    <button class="scene-btn active learnable" data-miditarget="scene-0" id="sc-0" onclick="selectScene(0)">A</button>
+    <button class="scene-btn learnable" data-miditarget="scene-1" id="sc-1" onclick="selectScene(1)">B</button>
+    <button class="scene-btn learnable" data-miditarget="scene-2" id="sc-2" onclick="selectScene(2)">C</button>
+    <button class="scene-btn learnable" data-miditarget="scene-3" id="sc-3" onclick="selectScene(3)">D</button>
+    <button onclick="exportProjectJSON()" title="Uložit celý set do souboru">💾 Export</button>
+    <button onclick="document.getElementById('importFile').click()" title="Načíst set ze souboru">📂 Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProjectJSON(event)">
+  </div>
+</div>
+
+<div class="workstation">
+  <div class="stage-card">
+    <canvas id="mainCanvas" width="420" height="420"></canvas>
+    <div class="status-line" id="statusLine">DSP Engine Ready • Sidechain & Master Limiter Aktivní</div>
+  </div>
+
+  <div class="perf-zone">
+    <div class="card">
+      <h3>Macro Performance Ovladače (Multi-Parametr)</h3>
+      <div class="macro-grid">
+        <div class="macro-box learnable" data-miditarget="macro-energy">
+          <label>🔥 ENERGY</label>
+          <input type="range" id="m-energy" min="0" max="100" value="50" oninput="setMacro('energy', this.value)">
+          <div class="macro-val" id="mv-energy">50 %</div>
+        </div>
+        <div class="macro-box learnable" data-miditarget="macro-space">
+          <label style="color:#a78bfa;">🌌 SPACE</label>
+          <input type="range" id="m-space" min="0" max="100" value="35" oninput="setMacro('space', this.value)">
+          <div class="macro-val" id="mv-space">35 %</div>
+        </div>
+        <div class="macro-box learnable" data-miditarget="macro-chaos">
+          <label style="color:#34d399;">🎲 CHAOS</label>
+          <input type="range" id="m-chaos" min="0" max="100" value="0" oninput="setMacro('chaos', this.value)">
+          <div class="macro-val" id="mv-chaos">0 %</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Live Mixer (Mute / Unmute)</h3>
+      <div class="mixer-grid">
+        <div class="mix-pad learnable" data-miditarget="mute-kick" id="mp-kick" style="border-color:var(--kick); color:var(--kick);" onclick="toggleMute('kick')">🥁 KICK</div>
+        <div class="mix-pad learnable" data-miditarget="mute-snare" id="mp-snare" style="border-color:var(--snare); color:var(--snare);" onclick="toggleMute('snare')">🪘 SNARE</div>
+        <div class="mix-pad learnable" data-miditarget="mute-hat" id="mp-hat" style="border-color:var(--hat); color:var(--hat);" onclick="toggleMute('hat')">🥢 HAT</div>
+        <div class="mix-pad learnable" data-miditarget="mute-bass" id="mp-bass" style="border-color:var(--bass); color:var(--bass);" onclick="toggleMute('bass')">🎸 BASS</div>
+        <div class="mix-pad learnable" data-miditarget="mute-orbits" id="mp-orbits" style="border-color:var(--orbit); color:var(--orbit);" onclick="toggleMute('orbits')">🪐 SYNTH</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>XY Performance Pad (X = Filtr | Y = Ozvěna)</h3>
+      <div class="xy-wrap learnable" data-miditarget="xy-pad">
+        <canvas id="xyCanvas" width="400" height="160"></canvas>
+      </div>
+      <div class="fx-row">
+        <button class="fx-btn" id="fxWash" ontouchstart="setWash(true)" ontouchend="setWash(false)" onmousedown="setWash(true)" onmouseup="setWash(false)">🌊 Build-Up Wash</button>
+        <button class="fx-btn" onclick="alignPlanets()">💫 Orbit Chord</button>
+        <button class="fx-btn" onclick="cycleSynth()">🎹 <span id="synthLbl">Ambient</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-col" id="studioCol">
+    <div class="card" style="padding:10px;">
+      <h3>Editace Euklidovských Bicích</h3>
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <button onclick="setEditLayer('kick')" id="el-kick" class="active" style="flex:1;">Kick</button>
+        <button onclick="setEditLayer('snare')" id="el-snare" style="flex:1;">Snare</button>
+        <button onclick="setEditLayer('hat')" id="el-hat" style="flex:1;">Hat</button>
+        <button onclick="setEditLayer('bass')" id="el-bass" style="flex:1;">Bass</button>
+      </div>
+      <div style="font-size:0.75rem; margin-bottom:4px;">Údery (Hits): <strong id="eu-hits-lbl">4</strong></div>
+      <input type="range" id="eu-hits" min="0" max="16" value="4" style="width:100%; margin-bottom:6px;" oninput="updateEuclid()">
+      <div style="font-size:0.75rem; margin-bottom:4px;">Otočení (Rotation): <strong id="eu-rot-lbl">0</strong></div>
+      <input type="range" id="eu-rot" min="0" max="15" value="0" style="width:100%;" oninput="updateEuclid()">
+    </div>
+
+    <div class="card" style="padding:10px;">
+      <h3>Sound Design & Stupnice</h3>
+      <select id="bassWaveSel">
+        <option value="sawtooth">Basa: Sawtooth (Ostrá analogová)</option>
+        <option value="square">Basa: Square (Dutá / Acid)</option>
+        <option value="triangle">Basa: Triangle (Měkká / Sub)</option>
+      </select>
+      <select id="scaleSel">
+        <option value="fmin_penta">Stupnice: F moll Pentatonika</option>
+        <option value="dorian">Stupnice: Dórská (Sci-Fi)</option>
+        <option value="hirajoshi">Stupnice: Japonská Hirajoshi</option>
+      </select>
+      <div id="orbitEditorList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let audioCtx = null, masterLimiter = null, analyser = null, sidechainGain = null;
+let lpFilter = null, hpFilter = null, shaper = null;
+let delayNode = null, delayFb = null, delayWet = null;
+let mediaDest = null, recorder = null, recChunks = [], isRec = false;
+
+let isPlaying = false, studioOpen = false, gyroOn = false;
+let bpm = 135, totalSteps = 16, currentStep = 0, nextNoteTime = 0, lastFrame = 0;
+let editLayer = 'kick', synthIdx = 0;
+const synthModes = ['Ambient', 'Kalimba', 'FM Pluck'];
+
+let macros = { energy: 0.5, space: 0.35, chaos: 0.0 };
+let muted = { kick: false, snare: false, hat: false, bass: false, orbits: false };
+
+const colors = { kick: '#facc15', snare: '#f43f5e', hat: '#38bdf8', bass: '#a855f7' };
+const orbitColors = ['#10b981', '#38bdf8', '#818cf8', '#f472b6', '#fbbf24'];
+const scales = {
+  fmin_penta: [174.61, 207.65, 261.63, 311.13, 349.23],
+  dorian:     [146.83, 174.61, 220.00, 261.63, 293.66],
+  hirajoshi:  [164.81, 174.61, 220.00, 261.63, 329.63]
+};
+const bassFreqs = [43.65, 43.65, 51.91, 49.00, 32.70];
+
+let currentScene = 0;
+let scenes = [
+  {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    bass:  [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0],
+    orbits: [
+      { active: true, ratio: 3, angle: 0, pulse: 0 },
+      { active: true, ratio: 4, angle: 0, pulse: 0 },
+      { active: true, ratio: 5, angle: 0, pulse: 0 },
+      { active: false, ratio: 7, angle: 0, pulse: 0 },
+      { active: true, ratio: 2, angle: 0, pulse: 0 }
+    ]
+  },
+  {
+    kick:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,1],
+    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    bass:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+    orbits: [
+      { active: true, ratio: 3, angle: 0, pulse: 0 },
+      { active: true, ratio: 4, angle: 0, pulse: 0 },
+      { active: true, ratio: 5, angle: 0, pulse: 0 },
+      { active: true, ratio: 7, angle: 0, pulse: 0 },
+      { active: true, ratio: 2, angle: 0, pulse: 0 }
+    ]
+  },
+  {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+    snare: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
+    hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    bass:  [1,0,1,1, 0,0,1,0, 1,0,1,1, 0,1,1,0],
+    orbits: [
+      { active: true, ratio: 4, angle: 0, pulse: 0 },
+      { active: true, ratio: 6, angle: 0, pulse: 0 },
+      { active: true, ratio: 5, angle: 0, pulse: 0 },
+      { active: true, ratio: 3, angle: 0, pulse: 0 },
+      { active: false, ratio: 2, angle: 0, pulse: 0 }
+    ]
+  },
+  {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    bass:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    orbits: [
+      { active: true, ratio: 2, angle: 0, pulse: 0 },
+      { active: false, ratio: 4, angle: 0, pulse: 0 },
+      { active: true, ratio: 3, angle: 0, pulse: 0 },
+      { active: false, ratio: 7, angle: 0, pulse: 0 },
+      { active: false, ratio: 2, angle: 0, pulse: 0 }
+    ]
+  }
+];
+
+function makeDistortionCurve(amount) {
+  const n = 44100, curve = new Float32Array(n);
+  for (let i = 0; i < n; ++i) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+  }
+  return curve;
+}
+
+function initAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  sidechainGain = audioCtx.createGain();
+  sidechainGain.gain.value = 1.0;
+
+  shaper = audioCtx.createWaveShaper();
+  shaper.curve = makeDistortionCurve(5);
+
+  lpFilter = audioCtx.createBiquadFilter();
+  lpFilter.type = 'lowpass';
+  lpFilter.frequency.value = 2400;
+  lpFilter.Q.value = 2.0;
+
+  hpFilter = audioCtx.createBiquadFilter();
+  hpFilter.type = 'highpass';
+  hpFilter.frequency.value = 20;
+
+  delayNode = audioCtx.createDelay(2.0);
+  delayNode.delayTime.value = 0.33;
+  delayFb = audioCtx.createGain();
+  delayFb.gain.value = 0.42;
+  delayWet = audioCtx.createGain();
+  delayWet.gain.value = 0.35;
+
+  masterLimiter = audioCtx.createDynamicsCompressor();
+  masterLimiter.threshold.value = -6;
+  masterLimiter.knee.value = 12;
+  masterLimiter.ratio.value = 12;
+  masterLimiter.attack.value = 0.003;
+  masterLimiter.release.value = 0.15;
+
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 64;
+
+  sidechainGain.connect(shaper);
+  shaper.connect(lpFilter);
+  lpFilter.connect(hpFilter);
+
+  hpFilter.connect(masterLimiter);
+  hpFilter.connect(delayNode);
+  delayNode.connect(delayFb);
+  delayFb.connect(delayNode);
+  delayNode.connect(delayWet);
+  delayWet.connect(masterLimiter);
+
+  masterLimiter.connect(analyser);
+  analyser.connect(audioCtx.destination);
+
+  mediaDest = audioCtx.createMediaStreamDestination();
+  masterLimiter.connect(mediaDest);
+}
+document.addEventListener('touchstart', initAudio, { once: true });
+
+function triggerSidechain(time) {
+  if (!sidechainGain) return;
+  sidechainGain.gain.cancelScheduledValues(time);
+  sidechainGain.gain.setValueAtTime(0.22, time);
+  sidechainGain.gain.exponentialRampToValueAtTime(1.0, time + 0.18);
+}
+
+function playDrumOrBass(layer, step, time) {
+  if (layer === 'kick') {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(150, time); osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+    gain.gain.setValueAtTime(1.0, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    osc.connect(gain); gain.connect(hpFilter);
+    osc.start(time); osc.stop(time + 0.25);
+    triggerSidechain(time);
+  } else if (layer === 'snare') {
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.15, audioCtx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 950;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.55, time); gain.gain.exponentialRampToValueAtTime(0.01, time + 0.15);
+    src.connect(flt); flt.connect(gain); gain.connect(lpFilter); src.start(time);
+  } else if (layer === 'hat') {
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.045, audioCtx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 6800;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.22, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+    src.connect(flt); flt.connect(gain); gain.connect(lpFilter); src.start(time);
+  } else if (layer === 'bass') {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = document.getElementById('bassWaveSel').value;
+    let freq = bassFreqs[step % bassFreqs.length];
+    if (Math.random() < macros.chaos * 0.4) freq *= 2;
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.48, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+    osc.connect(gain); gain.connect(sidechainGain);
+    osc.start(time); osc.stop(time + 0.23);
+  }
+}
+
+function triggerPlanetSynth(orbIdx) {
+  if (muted.orbits) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  const sc = document.getElementById('scaleSel').value;
+  let freq = scales[sc][orbIdx % scales[sc].length];
+  if (Math.random() < macros.chaos * 0.5) freq *= (Math.random() > 0.5 ? 2 : 0.5);
+
+  const style = synthModes[synthIdx];
+  const tail = 0.4 + macros.space * 1.1;
+
+  if (style === 'Ambient') {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.16, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + tail);
+    osc.connect(gain); gain.connect(sidechainGain); osc.start(now); osc.stop(now + tail + 0.05);
+  } else if (style === 'Kalimba') {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(freq * 2, now);
+    gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.001, now + tail * 0.6);
+    osc.connect(gain); gain.connect(sidechainGain); osc.start(now); osc.stop(now + tail * 0.65);
+  } else {
+    const car = audioCtx.createOscillator(), mod = audioCtx.createOscillator(), mg = audioCtx.createGain(), g = audioCtx.createGain();
+    car.type = 'sine'; car.frequency.setValueAtTime(freq, now);
+    mod.type = 'sine'; mod.frequency.setValueAtTime(freq * 2.5, now);
+    mg.gain.setValueAtTime(freq * (1.5 + macros.energy * 3), now);
+    mg.gain.exponentialRampToValueAtTime(1, now + 0.2);
+    g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + tail * 0.6);
+    mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(sidechainGain);
+    car.start(now); mod.start(now); car.stop(now + tail * 0.65); mod.stop(now + tail * 0.65);
+  }
+}
+
+function setMacro(name, val) {
+  const norm = parseInt(val) / 100;
+  macros[name] = norm;
+  document.getElementById('m-' + name).value = val;
+  document.getElementById('mv-' + name).textContent = val + ' %';
+
+  if (!audioCtx) return;
+  if (name === 'energy') {
+    const cutoff = 350 + norm * 5500;
+    lpFilter.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.05);
+    lpFilter.Q.setTargetAtTime(1.2 + norm * 6.5, audioCtx.currentTime, 0.05);
+    shaper.curve = makeDistortionCurve(norm * 25);
+    xyPos.x = norm; drawXY();
+  } else if (name === 'space') {
+    delayWet.gain.setTargetAtTime(norm * 0.75, audioCtx.currentTime, 0.05);
+    delayFb.gain.setTargetAtTime(0.2 + norm * 0.55, audioCtx.currentTime, 0.05);
+    xyPos.y = 1 - norm; drawXY();
+  }
+}
+
+let midiLearnMode = false;
+let armedTarget = null;
+let midiMap = JSON.parse(localStorage.getItem('orbital_midi_map') || '{}');
+
+async function initMIDIHardware() {
+  if (!navigator.requestMIDIAccess) return;
+  try {
+    const access = await navigator.requestMIDIAccess();
+    for (let input of access.inputs.values()) input.onmidimessage = onMIDIIn;
+    access.onstatechange = (e) => {
+      if (e.port.type === 'input' && e.port.state === 'connected') {
+        e.port.onmidimessage = onMIDIIn;
+        document.getElementById('statusLine').textContent = `🎹 Připojen MIDI kontrolér: ${e.port.name}`;
+      }
+    };
+  } catch (e) {}
+}
+initMIDIHardware();
+
+function toggleMidiLearn() {
+  initAudio();
+  midiLearnMode = !midiLearnMode;
+  armedTarget = null;
+  document.getElementById('midiLearnBtn').classList.toggle('learn-active', midiLearnMode);
+  document.querySelectorAll('.learnable').forEach(el => el.classList.toggle('waiting-midi', midiLearnMode));
+  document.getElementById('statusLine').textContent = midiLearnMode
+    ? '🎯 MIDI LEARN: Klepni na prvek na obrazovce a pak pohni knobem/padem na kontroléru'
+    : 'DSP Engine Ready • MIDI mapování uloženo';
+}
+
+document.querySelectorAll('.learnable').forEach(el => {
+  el.addEventListener('click', (e) => {
+    if (!midiLearnMode) return;
+    e.stopPropagation();
+    armedTarget = el.dataset.miditarget;
+    document.getElementById('statusLine').textContent = `⏳ Čekám na MIDI signál pro: [${armedTarget}]...`;
+  });
+});
+
+function onMIDIIn(msg) {
+  const [status, d1, d2] = msg.data;
+  const cmd = status & 0xf0;
+  const key = `${cmd}-${d1}`;
+
+  if (midiLearnMode && armedTarget && (cmd === 176 || (cmd === 144 && d2 > 0))) {
+    midiMap[key] = armedTarget;
+    localStorage.setItem('orbital_midi_map', JSON.stringify(midiMap));
+    document.getElementById('statusLine').textContent = `✅ Namapováno: MIDI ${key} -> ${armedTarget}`;
+    armedTarget = null;
+    return;
+  }
+
+  const target = midiMap[key];
+  if (target) {
+    if (target === 'macro-energy' && cmd === 176) setMacro('energy', Math.round((d2 / 127) * 100));
+    else if (target === 'macro-space' && cmd === 176) setMacro('space', Math.round((d2 / 127) * 100));
+    else if (target === 'macro-chaos' && cmd === 176) setMacro('chaos', Math.round((d2 / 127) * 100));
+    else if (target.startsWith('scene-') && cmd === 144 && d2 > 0) selectScene(parseInt(target.split('-')[1]));
+    else if (target.startsWith('mute-') && cmd === 144 && d2 > 0) toggleMute(target.split('-')[1]);
+  }
+}
+
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const cx = canvas.width / 2, cy = canvas.height / 2, drumR = 92;
+
+function getStepCoords(idx, total, r) {
+  const a = (idx / total) * Math.PI * 2 - Math.PI / 2;
+  return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+}
+
+function loop(timestamp) {
+  if (!lastFrame) lastFrame = timestamp;
+  const dt = (timestamp - lastFrame) / 1000;
+  lastFrame = timestamp;
+  const sc = scenes[currentScene];
+
+  if (isPlaying && audioCtx) {
+    while (nextNoteTime < audioCtx.currentTime + 0.1) {
+      const s = currentStep;
+      ['kick', 'snare', 'hat', 'bass'].forEach(l => {
+        let playIt = sc[l][s];
+        if (l === 'snare' && !playIt && macros.chaos > 0.25 && Math.random() < macros.chaos * 0.25) playIt = 1;
+        if (!muted[l] && playIt) playDrumOrBass(l, s, nextNoteTime);
+      });
+      nextNoteTime += 60.0 / bpm / 4;
+      currentStep = (currentStep + 1) % totalSteps;
+    }
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (analyser && isPlaying) {
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(freqData);
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const val = freqData[i] / 255;
+      const rBar = 24 + val * 45;
+      const a = (i / 16) * Math.PI * 2;
+      const x1 = cx + Math.cos(a) * 22, y1 = cy + Math.sin(a) * 22;
+      const x2 = cx + Math.cos(a) * rBar, y2 = cy + Math.sin(a) * rBar;
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    }
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 3; ctx.stroke();
+  }
+
+  ctx.beginPath(); ctx.moveTo(cx, cy - drumR); ctx.lineTo(cx, cy - 195);
+  ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  sc.orbits.forEach((orb, idx) => {
+    const r = 115 + idx * 18, col = orbitColors[idx];
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = (orb.active && !muted.orbits) ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1.2; ctx.stroke();
+
+    if (isPlaying && orb.active) {
+      const prev = orb.angle;
+      const speed = (orb.ratio * 0.25) * (bpm / 120) * Math.PI;
+      orb.angle = (orb.angle + speed * dt) % (Math.PI * 2);
+      if (orb.angle < prev) { triggerPlanetSynth(idx); orb.pulse = 1.0; }
+    }
+    orb.pulse = Math.max(0, orb.pulse - dt * 3);
+
+    const a = orb.angle - Math.PI / 2;
+    const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+    ctx.beginPath(); ctx.arc(px, py, orb.active ? (6 + orb.pulse * 4) : 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = (orb.active && !muted.orbits) ? col : '#334155'; ctx.fill();
+  });
+
+  ctx.beginPath(); ctx.arc(cx, cy, drumR, 0, Math.PI * 2);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
+
+  const visStep = isPlaying ? (currentStep - 1 + totalSteps) % totalSteps : -1;
+  if (visStep >= 0) {
+    const hp = getStepCoords(visStep, totalSteps, drumR);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hp.x, hp.y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  ['bass', 'hat', 'snare', 'kick'].forEach(l => {
+    if (muted[l]) return;
+    const pts = [];
+    for (let i = 0; i < totalSteps; i++) if (sc[l][i]) pts.push(getStepCoords(i, totalSteps, drumR));
+    if (pts.length > 0) {
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      if (pts.length > 2) ctx.closePath();
+      ctx.strokeStyle = colors[l]; ctx.lineWidth = 2.2; ctx.stroke();
+      pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = colors[l]; ctx.fill(); });
+    }
+  });
+
+  for (let i = 0; i < totalSteps; i++) {
+    const p = getStepCoords(i, totalSteps, drumR);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = (i === visStep) ? '#fff' : '#475569'; ctx.fill();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+canvas.addEventListener('click', (e) => {
+  initAudio();
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const dist = Math.hypot(x - cx, y - cy);
+  const sc = scenes[currentScene];
+
+  if (dist <= drumR + 14) {
+    for (let i = 0; i < totalSteps; i++) {
+      const p = getStepCoords(i, totalSteps, drumR);
+      if (Math.hypot(x - p.x, y - p.y) < 18) { sc[editLayer][i] = sc[editLayer][i] ? 0 : 1; break; }
+    }
+  } else {
+    sc.orbits.forEach((orb, idx) => {
+      const r = 115 + idx * 18;
+      if (Math.abs(dist - r) < 10) {
+        orb.active = !orb.active;
+        if (orb.active) { triggerPlanetSynth(idx); orb.pulse = 1.0; }
+        buildOrbitEditor();
+      }
+    });
+  }
+});
+
+const xyCanvas = document.getElementById('xyCanvas');
+const xyCtx = xyCanvas.getContext('2d');
+let xyPos = { x: 0.5, y: 0.65 }, draggingXY = false;
+
+function drawXY() {
+  const w = xyCanvas.width, h = xyCanvas.height;
+  xyCtx.clearRect(0, 0, w, h);
+  xyCtx.strokeStyle = '#1e293b'; xyCtx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    xyCtx.beginPath(); xyCtx.moveTo((w/4)*i, 0); xyCtx.lineTo((w/4)*i, h); xyCtx.stroke();
+    xyCtx.beginPath(); xyCtx.moveTo(0, (h/4)*i); xyCtx.lineTo(w, (h/4)*i); xyCtx.stroke();
+  }
+  const px = xyPos.x * w, py = xyPos.y * h;
+  xyCtx.beginPath(); xyCtx.arc(px, py, 13, 0, Math.PI * 2);
+  xyCtx.fillStyle = '#38bdf8'; xyCtx.fill(); xyCtx.strokeStyle = '#fff'; xyCtx.lineWidth = 2; xyCtx.stroke();
+}
+
+function handleXY(e) {
+  if (midiLearnMode) return;
+  const rect = xyCanvas.getBoundingClientRect();
+  const cxPos = e.touches ? e.touches[0].clientX : e.clientX;
+  const cyPos = e.touches ? e.touches[0].clientY : e.clientY;
+  xyPos.x = Math.max(0, Math.min(1, (cxPos - rect.left) / rect.width));
+  xyPos.y = Math.max(0, Math.min(1, (cyPos - rect.top) / rect.height));
+  setMacro('energy', Math.round(xyPos.x * 100));
+  setMacro('space', Math.round((1 - xyPos.y) * 100));
+}
+
+xyCanvas.addEventListener('mousedown', (e) => { initAudio(); draggingXY = true; handleXY(e); });
+window.addEventListener('mousemove', (e) => { if (draggingXY) handleXY(e); });
+window.addEventListener('mouseup', () => draggingXY = false);
+xyCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); draggingXY = true; handleXY(e); });
+xyCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (draggingXY) handleXY(e); });
+xyCanvas.addEventListener('touchend', () => draggingXY = false);
+
+let tapTimes = [];
+function tapTempo() {
+  const now = performance.now();
+  tapTimes.push(now);
+  if (tapTimes.length > 4) tapTimes.shift();
+  if (tapTimes.length >= 2) {
+    let diffs = 0;
+    for (let i = 1; i < tapTimes.length; i++) diffs += tapTimes[i] - tapTimes[i - 1];
+    const avgMs = diffs / (tapTimes.length - 1);
+    const newBpm = Math.max(75, Math.min(180, Math.round(60000 / avgMs)));
+    setBPM(newBpm);
+    document.getElementById('bpmSlider').value = newBpm;
+  }
+}
+
+function togglePlay() {
+  initAudio();
+  isPlaying = !isPlaying;
+  const btn = document.getElementById('playBtn');
+  btn.textContent = isPlaying ? '⏹ STOP' : '▶ START';
+  btn.classList.toggle('playing', isPlaying);
+  if (isPlaying) { currentStep = 0; nextNoteTime = audioCtx.currentTime + 0.05; }
+}
+
+function setBPM(v) { bpm = parseInt(v); document.getElementById('bpmText').textContent = bpm + ' BPM'; }
+
+function selectScene(i) {
+  if (midiLearnMode) return;
+  currentScene = i;
+  document.querySelectorAll('.scene-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+  buildOrbitEditor();
+}
+
+function toggleMute(l) {
+  if (midiLearnMode) return;
+  muted[l] = !muted[l];
+  document.getElementById('mp-' + l).classList.toggle('muted', muted[l]);
+}
+
+function setWash(on) {
+  initAudio();
+  document.getElementById('fxWash').classList.toggle('engaged', on);
+  if (hpFilter) hpFilter.frequency.setTargetAtTime(on ? 680 : 20, audioCtx.currentTime, 0.07);
+}
+
+function alignPlanets() {
+  initAudio();
+  scenes[currentScene].orbits.forEach((o, i) => { o.angle = 0; if (o.active) { triggerPlanetSynth(i); o.pulse = 1; } });
+}
+
+function cycleSynth() {
+  synthIdx = (synthIdx + 1) % synthModes.length;
+  document.getElementById('synthLbl').textContent = synthModes[synthIdx];
+}
+
+function toggleStudio() {
+  studioOpen = !studioOpen;
+  document.body.classList.toggle('studio-open', studioOpen);
+  if (studioOpen) buildOrbitEditor();
+}
+
+function setEditLayer(l) {
+  editLayer = l;
+  ['kick','snare','hat','bass'].forEach(k => document.getElementById('el-' + k).classList.toggle('active', k === l));
+}
+
+function updateEuclid() {
+  const hits = parseInt(document.getElementById('eu-hits').value);
+  const rot = parseInt(document.getElementById('eu-rot').value);
+  document.getElementById('eu-hits-lbl').textContent = hits;
+  document.getElementById('eu-rot-lbl').textContent = rot;
+  let pat = [], b = 0;
+  for (let i = 0; i < totalSteps; i++) { b += hits; if (b >= totalSteps) { b -= totalSteps; pat.push(1); } else pat.push(0); }
+  scenes[currentScene][editLayer] = pat.slice(totalSteps - rot).concat(pat.slice(0, totalSteps - rot));
+}
+
+function buildOrbitEditor() {
+  const box = document.getElementById('orbitEditorList');
+  box.innerHTML = '';
+  scenes[currentScene].orbits.forEach((o, i) => {
+    const d = document.createElement('div');
+    d.className = 'orbit-row';
+    d.innerHTML = `<span>Planeta ${i+1} (${o.active?'ON':'OFF'})</span>
+      <div>
+        <button style="padding:2px 6px;" onclick="scenes[currentScene].orbits[${i}].ratio=Math.max(1,scenes[currentScene].orbits[${i}].ratio-1);buildOrbitEditor()">-</button>
+        <strong>${o.ratio}</strong>
+        <button style="padding:2px 6px;" onclick="scenes[currentScene].orbits[${i}].ratio=Math.min(12,scenes[currentScene].orbits[${i}].ratio+1);buildOrbitEditor()">+</button>
+      </div>`;
+    box.appendChild(d);
+  });
+}
+
+function applyGenre(g) {
+  document.querySelectorAll('.sub-bar button[id^="g-"]').forEach(b => b.classList.remove('active'));
+  document.getElementById('g-' + g).classList.add('active');
+  const sc = scenes[currentScene];
+  if (g === 'techno') { setBPM(135); sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0]; }
+  else if (g === 'dnb') { setBPM(174); sc.kick=[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]; sc.bass=[1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0]; }
+  else if (g === 'raggajungle') { setBPM(170); sc.kick=[1,0,1,0,0,0,0,0,0,0,1,1,0,0,0,0]; sc.snare=[0,0,0,0,1,0,0,1,0,1,0,0,1,0,0,1]; sc.hat=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]; sc.bass=[1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0]; }
+  else if (g === 'house') { setBPM(124); sc.kick=[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]; sc.snare=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]; sc.hat=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,1]; sc.bass=[0,0,1,0,0,0,1,0,0,0,1,0,0,1,1,0]; }
+  else if (g === 'dubstep') { setBPM(140); sc.kick=[1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0]; sc.snare=[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]; sc.hat=[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]; sc.bass=[1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0]; }
+  document.getElementById('bpmSlider').value = bpm;
+}
+
+function toggleGyro() {
+  initAudio();
+  gyroOn = !gyroOn;
+  const btn = document.getElementById('gyroBtn');
+  if (gyroOn) {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') window.addEventListener('deviceorientation', onGyro); });
+    } else window.addEventListener('deviceorientation', onGyro);
+    btn.classList.add('gyro-on');
+  } else {
+    window.removeEventListener('deviceorientation', onGyro);
+    btn.classList.remove('gyro-on');
+  }
+}
+
+function onGyro(e) {
+  if (!gyroOn || e.beta === null) return;
+  setMacro('energy', Math.round(Math.max(0, Math.min(1, (e.beta - 15) / 60)) * 100));
+  setMacro('space', Math.round(Math.max(0, Math.min(1, Math.min(45, Math.abs(e.gamma || 0)) / 45)) * 100));
+}
+
+function toggleRecord() {
+  initAudio();
+  const btn = document.getElementById('recBtn');
+  if (!isRec) {
+    recChunks = [];
+    recorder = new MediaRecorder(mediaDest.stream);
+    recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(recChunks, { type: 'audio/webm' }));
+      a.download = `orbital-live-${bpm}bpm.webm`; a.click();
+    };
+    recorder.start(); isRec = true;
+    btn.textContent = '⏹ STOP'; btn.classList.add('recording');
+    if (!isPlaying) togglePlay();
+  } else {
+    recorder.stop(); isRec = false;
+    btn.textContent = '⏺ REC'; btn.classList.remove('recording');
+  }
+}
+
+function exportProjectJSON() {
+  const data = { bpm, scenes, macros, midiMap };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `orbital-set-${bpm}bpm.json`; a.click();
+}
+
+function importProjectJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.bpm) { setBPM(d.bpm); document.getElementById('bpmSlider').value = d.bpm; }
+      if (d.scenes) scenes = d.scenes;
+      if (d.midiMap) { midiMap = d.midiMap; localStorage.setItem('orbital_midi_map', JSON.stringify(midiMap)); }
+      if (d.macros) {
+        setMacro('energy', Math.round(d.macros.energy * 100));
+        setMacro('space', Math.round(d.macros.space * 100));
+        setMacro('chaos', Math.round(d.macros.chaos * 100));
+      }
+      buildOrbitEditor();
+      document.getElementById('statusLine').textContent = '✅ Projekt úspěšně načten!';
+    } catch (err) { alert('Neplatný soubor projektu.'); }
+  };
+  reader.readAsText(file);
+}
+
+drawXY();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
